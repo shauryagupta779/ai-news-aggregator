@@ -17,6 +17,8 @@ def main() -> None:
     print(f"Fetched OpenAI articles: {len(results['openai'])}")
     print(f"Fetched Anthropic articles: {len(results['anthropic'])}")
     print(f"New database rows: {results['saved']}")
+    print(f"Old YouTube Shorts rows removed: {results['shorts_removed']}")
+    print(f"Transcript/Markdown processing: {results['processing']}")
 
 
 if __name__ == "__main__":

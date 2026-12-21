@@ -17,6 +17,8 @@ A step-by-step learning project for collecting AI news and YouTube transcripts.
 4. Added Pydantic transcript/article models and scrapers for YouTube, OpenAI's RSS feed, and Anthropic RSS feeds. The YouTube scraper accepts video IDs and common YouTube URL formats.
 5. Added `app/config.py` for monitored YouTube channel IDs, SQLAlchemy models and repository methods, a Postgres Compose service, and a table initialization command.
 6. Added `app/runner.py` and `main.py` to fetch recent items from each scraper and save new rows to Postgres. Re-running the pipeline skips records whose IDs are already stored.
+7. The runner processes missing YouTube transcripts and Anthropic Markdown after collection. Unavailable YouTube transcripts are stored as `__UNAVAILABLE__`; source URLs containing a `/shorts/` path are filtered and matching existing rows are deleted.
+8. Verified the pipeline against local Postgres with a one-year feed window: 4 YouTube videos and transcripts saved, 675 OpenAI articles saved, and 254 of 255 Anthropic articles converted to Markdown. One Anthropic source returned HTTP 404.
 
 ## Run the environment
 
@@ -35,4 +37,24 @@ uv run python -m app.database.create_tables
 uv run python main.py --hours 24
 ```
 
-Add or remove monitored channel IDs in `app/config.py`. The current runner stores video and article metadata. Transcript retrieval and article processing can be added as later pipeline steps.
+Add or remove monitored channel IDs in `app/config.py`. The runner only looks at entries in each feed's recent window, so `--hours 24` can legitimately return zero when no source posted recently. On the first run, older saved videos with a NULL transcript are also processed; videos that remain unavailable are marked `__UNAVAILABLE__` and skipped in later runs.
+
+## Inspect the database
+
+Open a PostgreSQL prompt in the running container:
+
+```bash
+docker compose -f docker/docker-compose.yml exec postgres \
+  psql -U postgres -d ai_news_aggregator
+```
+
+At the `psql` prompt, list tables and check stored rows:
+
+```sql
+\dt
+SELECT video_id, title, url, transcript FROM youtube_videos ORDER BY published_at DESC LIMIT 10;
+SELECT guid, title, markdown IS NOT NULL AS has_markdown FROM anthropic_articles ORDER BY published_at DESC LIMIT 10;
+SELECT COUNT(*) FROM openai_articles;
+```
+
+Exit `psql` with `\q`. To retry a YouTube transcript later, reset its marker with `UPDATE youtube_videos SET transcript = NULL WHERE video_id = 'VIDEO_ID';`. To retry failed Anthropic conversions, their Markdown stays NULL and the next run attempts them again.

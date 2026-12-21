@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_session
@@ -51,3 +51,51 @@ class Repository:
 
     def bulk_create_anthropic_articles(self, articles: Iterable[dict[str, Any]]) -> int:
         return self._insert_missing(AnthropicArticle, articles, "guid")
+
+    def delete_youtube_shorts(self) -> int:
+        """Remove any saved rows whose stored URL uses a Shorts path."""
+        try:
+            result = self.session.execute(
+                delete(YouTubeVideo).where(YouTubeVideo.url.ilike("%/shorts/%"))
+            )
+            self.session.commit()
+            return result.rowcount or 0
+        except Exception:
+            self.session.rollback()
+            raise
+
+    def get_youtube_videos_without_transcript(self, limit: int | None = None) -> list[YouTubeVideo]:
+        query = select(YouTubeVideo).where(YouTubeVideo.transcript.is_(None))
+        if limit is not None:
+            query = query.limit(limit)
+        return list(self.session.scalars(query))
+
+    def update_youtube_video_transcript(self, video_id: str, transcript: str) -> bool:
+        video = self.session.get(YouTubeVideo, video_id)
+        if video is None:
+            return False
+        try:
+            video.transcript = transcript
+            self.session.commit()
+            return True
+        except Exception:
+            self.session.rollback()
+            raise
+
+    def get_anthropic_articles_without_markdown(self, limit: int | None = None) -> list[AnthropicArticle]:
+        query = select(AnthropicArticle).where(AnthropicArticle.markdown.is_(None))
+        if limit is not None:
+            query = query.limit(limit)
+        return list(self.session.scalars(query))
+
+    def update_anthropic_article_markdown(self, guid: str, markdown: str) -> bool:
+        article = self.session.get(AnthropicArticle, guid)
+        if article is None:
+            return False
+        try:
+            article.markdown = markdown
+            self.session.commit()
+            return True
+        except Exception:
+            self.session.rollback()
+            raise

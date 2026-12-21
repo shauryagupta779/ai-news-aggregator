@@ -8,6 +8,8 @@ from app.database.repository import Repository
 from app.scrapers.anthropic import AnthropicScraper
 from app.scrapers.openai import OpenAIScraper
 from app.scrapers.youtube import YouTubeScraper
+from app.services.process_anthropic import process_anthropic_markdown
+from app.services.process_youtube import process_youtube_transcripts
 
 logger = logging.getLogger(__name__)
 
@@ -16,9 +18,16 @@ def run_scrapers(hours: int = 24) -> dict[str, Any]:
     """Fetch source items published in the previous ``hours`` and persist them."""
     repo = Repository()
 
-    results: dict[str, Any] = {"youtube": [], "openai": [], "anthropic": [], "saved": {}}
+    results: dict[str, Any] = {
+        "youtube": [],
+        "openai": [],
+        "anthropic": [],
+        "saved": {},
+        "processing": {},
+    }
     try:
         repo.check_connection()
+        results["shorts_removed"] = repo.delete_youtube_shorts()
         youtube_scraper = YouTubeScraper()
         openai_scraper = OpenAIScraper()
         anthropic_scraper = AnthropicScraper()
@@ -54,5 +63,10 @@ def run_scrapers(hours: int = 24) -> dict[str, Any]:
     finally:
         repo.close()
 
+    # Process records after saving them so new and previously unprocessed rows
+    # both receive a transcript/Markdown attempt during this run.
+    results["processing"]["youtube"] = process_youtube_transcripts()
+    results["processing"]["anthropic"] = process_anthropic_markdown()
     logger.info("Scraping complete; inserted counts: %s", results["saved"])
+    logger.info("Content processing complete: %s", results["processing"])
     return results
