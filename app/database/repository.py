@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.database.connection import get_session
@@ -18,6 +18,10 @@ class Repository:
     def close(self) -> None:
         if self._owns_session:
             self.session.close()
+
+    def check_connection(self) -> None:
+        """Raise an error immediately if the database is not reachable."""
+        self.session.execute(text("SELECT 1"))
 
     def _insert_missing(self, model: type, rows: Iterable[dict[str, Any]], key: str) -> int:
         """Insert rows whose primary key is not already stored; return insert count."""

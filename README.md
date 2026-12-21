@@ -30,7 +30,7 @@ The OpenAI scraper reads the RSS feed linked from [OpenAI News](https://openai.c
 
 ```bash
 cp .env.example .env
-docker compose -f docker/docker-compose.yml up -d
+docker compose -f docker/docker-compose.yml up -d --wait
 uv run python -m app.database.create_tables
 uv run python main.py --hours 24
 ```
