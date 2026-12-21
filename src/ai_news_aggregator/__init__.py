@@ -1,6 +1,8 @@
-"""AI news aggregator package."""
+"""AI news aggregator package and command entry point."""
 
 
 def main() -> None:
-    """Entry point for the ``ai-news-aggregator`` command."""
-    print("AI News Aggregator")
+    """Run the project CLI when invoked through the installed script."""
+    from main import main as run_cli
+
+    run_cli()

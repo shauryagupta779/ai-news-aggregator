@@ -1,0 +1,49 @@
+"""Database operations used by the scraping pipeline."""
+
+from collections.abc import Iterable
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database.connection import get_session
+from app.database.models import AnthropicArticle, OpenAIArticle, YouTubeVideo
+
+
+class Repository:
+    def __init__(self, session: Session | None = None) -> None:
+        self.session = session or get_session()
+        self._owns_session = session is None
+
+    def close(self) -> None:
+        if self._owns_session:
+            self.session.close()
+
+    def _insert_missing(self, model: type, rows: Iterable[dict[str, Any]], key: str) -> int:
+        """Insert rows whose primary key is not already stored; return insert count."""
+        try:
+            inserted = 0
+            seen_keys = set()
+            for row in rows:
+                item_key = row[key]
+                if item_key in seen_keys:
+                    continue
+                seen_keys.add(item_key)
+                exists = self.session.scalar(select(model).where(getattr(model, key) == item_key))
+                if exists is None:
+                    self.session.add(model(**row))
+                    inserted += 1
+            self.session.commit()
+            return inserted
+        except Exception:
+            self.session.rollback()
+            raise
+
+    def bulk_create_youtube_videos(self, videos: Iterable[dict[str, Any]]) -> int:
+        return self._insert_missing(YouTubeVideo, videos, "video_id")
+
+    def bulk_create_openai_articles(self, articles: Iterable[dict[str, Any]]) -> int:
+        return self._insert_missing(OpenAIArticle, articles, "guid")
+
+    def bulk_create_anthropic_articles(self, articles: Iterable[dict[str, Any]]) -> int:
+        return self._insert_missing(AnthropicArticle, articles, "guid")
