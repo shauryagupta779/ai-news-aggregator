@@ -9,12 +9,13 @@ from app.scrapers.anthropic import AnthropicScraper
 from app.scrapers.openai import OpenAIScraper
 from app.scrapers.youtube import YouTubeScraper
 from app.services.process_anthropic import process_anthropic_markdown
+from app.services.process_digest import process_digests
 from app.services.process_youtube import process_youtube_transcripts
 
 logger = logging.getLogger(__name__)
 
 
-def run_scrapers(hours: int = 24) -> dict[str, Any]:
+def run_scrapers(hours: int = 24, digest_limit: int | None = None) -> dict[str, Any]:
     """Fetch source items published in the previous ``hours`` and persist them."""
     repo = Repository()
 
@@ -67,6 +68,7 @@ def run_scrapers(hours: int = 24) -> dict[str, Any]:
     # both receive a transcript/Markdown attempt during this run.
     results["processing"]["youtube"] = process_youtube_transcripts()
     results["processing"]["anthropic"] = process_anthropic_markdown()
+    results["processing"]["digests"] = process_digests(limit=digest_limit)
     logger.info("Scraping complete; inserted counts: %s", results["saved"])
     logger.info("Content processing complete: %s", results["processing"])
     return results

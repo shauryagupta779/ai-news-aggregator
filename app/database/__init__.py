@@ -1,5 +1,5 @@
 """Database models and persistence helpers."""
 
-from app.database.models import AnthropicArticle, Base, OpenAIArticle, YouTubeVideo
+from app.database.models import AnthropicArticle, Base, Digest, OpenAIArticle, YouTubeVideo
 
-__all__ = ["AnthropicArticle", "Base", "OpenAIArticle", "YouTubeVideo"]
+__all__ = ["AnthropicArticle", "Base", "Digest", "OpenAIArticle", "YouTubeVideo"]

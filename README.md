@@ -19,6 +19,7 @@ A step-by-step learning project for collecting AI news and YouTube transcripts.
 6. Added `app/runner.py` and `main.py` to fetch recent items from each scraper and save new rows to Postgres. Re-running the pipeline skips records whose IDs are already stored.
 7. The runner processes missing YouTube transcripts and Anthropic Markdown after collection. Unavailable YouTube transcripts are stored as `__UNAVAILABLE__`; source URLs containing a `/shorts/` path are filtered and matching existing rows are deleted.
 8. Verified the pipeline against local Postgres with a one-year feed window: 4 YouTube videos and transcripts saved, 675 OpenAI articles saved, and 254 of 255 Anthropic articles converted to Markdown. One Anthropic source returned HTTP 404.
+9. Added a digest table and a Gemini structured-output agent. Each digest is linked to its source by `article_type` and `article_id`; the command processes up to 10 per run by default to keep the first batch small.
 
 ## Run the environment
 
@@ -38,6 +39,25 @@ uv run python main.py --hours 24
 ```
 
 Add or remove monitored channel IDs in `app/config.py`. The runner only looks at entries in each feed's recent window, so `--hours 24` can legitimately return zero when no source posted recently. On the first run, older saved videos with a NULL transcript are also processed; videos that remain unavailable are marked `__UNAVAILABLE__` and skipped in later runs.
+
+## Gemini digest setup
+
+Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/app/apikey), then add it to the local `.env` file (do not put the real key in `.env.example` or commit it):
+
+```env
+GEMINI_API_KEY=your_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+`uv sync` installs the `google-genai` SDK. `create_all` adds the new `digests` table to an existing local database; rerun it once after this change:
+
+```bash
+uv sync
+uv run python -m app.database.create_tables
+uv run python main.py --hours 24 --digest-limit 10
+```
+
+To process every stored source article that does not yet have a digest, use `uv run python main.py --hours 24 --all-digests`. Or process only digests with `uv run python -m app.services.process_digest --limit 10`. Gemini structured output is parsed into a Pydantic `DigestOutput` model before it is saved.
 
 ## Inspect the database
 
