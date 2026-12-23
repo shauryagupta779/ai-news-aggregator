@@ -70,6 +70,16 @@ uv run python -m app.services.process_curator --hours 24
 
 The main pipeline also runs curation after digest generation. Rankings are returned and printed; they are not written to another table. The `digests` table already records each source article's generated title, summary, and source link.
 
+## Generate and optionally send the email
+
+The email agent takes the curator output, includes up to the top 10 ranked articles, and asks Gemini for a short introduction. The greeting uses the profile name and current local date. Generate and inspect a draft without sending:
+
+```bash
+uv run python -m app.services.process_email --hours 24 --top-n 10
+```
+
+To send through Gmail SMTP, set `EMAIL_ADDRESS`, `EMAIL_TO`, and a Gmail app password as `EMAIL_APP_PASSWORD` in your local `.env`, then add `--send` to that command. Sending is opt-in; without `--send`, the service only prints the draft.
+
 ## Inspect the database
 
 Open a PostgreSQL prompt in the running container:

@@ -31,6 +31,7 @@ def curate_digests(hours: int = 24) -> dict[str, Any]:
                     "digest_id": ranked.digest_id,
                     "article_type": digest["article_type"],
                     "title": digest["title"],
+                    "summary": digest["summary"],
                     "url": digest["url"],
                     "rank": ranked.rank,
                     "relevance_score": ranked.relevance_score,
