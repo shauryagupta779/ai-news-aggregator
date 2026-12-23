@@ -107,6 +107,12 @@ Google may display the 16-character App Password with spaces for readability. Ei
 
 See [READMEtest.md](READMEtest.md) for a staged checklist, database checks, email preview/send steps, expected results, and troubleshooting.
 
+## Render deployment branch
+
+Render configuration is maintained on the `deployment` branch in `render.yaml` and `Dockerfile`. The Blueprint creates a daily Cron Job and managed PostgreSQL database; the schedule is 6:00 PM India Standard Time. The job creates missing tables, runs the pipeline, and sends the email. Set `GEMINI_API_KEY`, `MY_EMAIL`, and `APP_PASSWORD` when Render prompts for secrets. `DATABASE_URL` is linked automatically to the managed database.
+
+The Blueprint uses a 1 CPU / 2 GB Cron plan because the Anthropic scraper runs Docling, and the smallest listed paid PostgreSQL plan for persistent data. These plans incur Render charges. The container uses CPU-only PyTorch wheels because the job does not have a GPU; the deployment dependency set also drops unused OpenAI client and Markdown packages. To deploy, push the `deployment` branch and create a Blueprint from this repository in the Render dashboard.
+
 ## Inspect the database
 
 Open a PostgreSQL prompt in the running container:

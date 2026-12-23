@@ -1,0 +1,30 @@
+services:
+  - type: cron
+    name: ai-news-aggregator-daily
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    schedule: "30 12 * * *" # Daily at 18:00 India Standard Time (Render schedules use UTC).
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ai-news-aggregator-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: MY_EMAIL
+        sync: false
+      - key: APP_PASSWORD
+        sync: false
+
+databases:
+  - name: ai-news-aggregator-db
+    databaseName: ai_news_aggregator
+    user: ai_news_aggregator
+    plan: 0.1c-256mb
+    region: singapore
+    postgresMajorVersion: "17"
