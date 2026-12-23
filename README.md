@@ -20,6 +20,7 @@ A step-by-step learning project for collecting AI news and YouTube transcripts.
 7. The runner processes missing YouTube transcripts and Anthropic Markdown after collection. Unavailable YouTube transcripts are stored as `__UNAVAILABLE__`; source URLs containing a `/shorts/` path are filtered and matching existing rows are deleted.
 8. Verified the pipeline against local Postgres with a one-year feed window: 4 YouTube videos and transcripts saved, 675 OpenAI articles saved, and 254 of 255 Anthropic articles converted to Markdown. One Anthropic source returned HTTP 404.
 9. Added a digest table and a Gemini structured-output agent. Each digest is linked to its source by `article_type` and `article_id`; the command processes up to 10 per run by default to keep the first batch small.
+10. Added a Gemini curator that ranks digests created in the previous 24 hours against the editable profile in `app/profiles/user_profile.py`.
 
 ## Run the environment
 
@@ -58,6 +59,16 @@ uv run python main.py --hours 24 --digest-limit 10
 ```
 
 To process every stored source article that does not yet have a digest, use `uv run python main.py --hours 24 --all-digests`. Or process only digests with `uv run python -m app.services.process_digest --limit 10`. Gemini structured output is parsed into a Pydantic `DigestOutput` model before it is saved.
+
+## Curate recent digests
+
+Edit `app/profiles/user_profile.py` to change the reader interests and preferences. Run the curator independently with:
+
+```bash
+uv run python -m app.services.process_curator --hours 24
+```
+
+The main pipeline also runs curation after digest generation. Rankings are returned and printed; they are not written to another table. The `digests` table already records each source article's generated title, summary, and source link.
 
 ## Inspect the database
 

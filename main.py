@@ -31,6 +31,7 @@ def main() -> None:
     print(f"New database rows: {results['saved']}")
     print(f"Old YouTube Shorts rows removed: {results['shorts_removed']}")
     print(f"Transcript/Markdown processing: {results['processing']}")
+    print(f"Recent digest curation: {results['processing']['curation']['ranked']} ranked")
 
 
 if __name__ == "__main__":

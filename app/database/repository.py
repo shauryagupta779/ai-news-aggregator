@@ -190,12 +190,24 @@ class Repository:
             self.session.rollback()
             raise
 
-    def get_recent_digests(self, hours: int = 24) -> list[Digest]:
+    def get_recent_digests(self, hours: int = 24) -> list[dict[str, Any]]:
+        """Get digests generated in the last ``hours`` for ranking."""
         cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
-        return list(
-            self.session.scalars(
-                select(Digest)
-                .where(Digest.published_at >= cutoff)
-                .order_by(Digest.published_at.desc())
-            )
+        digests = self.session.scalars(
+            select(Digest)
+            .where(Digest.created_at >= cutoff)
+            .order_by(Digest.created_at.desc())
         )
+        return [
+            {
+                "id": digest.id,
+                "article_type": digest.article_type,
+                "article_id": digest.article_id,
+                "url": digest.url,
+                "title": digest.title,
+                "summary": digest.summary,
+                "published_at": digest.published_at,
+                "created_at": digest.created_at,
+            }
+            for digest in digests
+        ]

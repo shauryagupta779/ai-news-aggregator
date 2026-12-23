@@ -9,6 +9,7 @@ from app.scrapers.anthropic import AnthropicScraper
 from app.scrapers.openai import OpenAIScraper
 from app.scrapers.youtube import YouTubeScraper
 from app.services.process_anthropic import process_anthropic_markdown
+from app.services.process_curator import curate_digests
 from app.services.process_digest import process_digests
 from app.services.process_youtube import process_youtube_transcripts
 
@@ -69,6 +70,7 @@ def run_scrapers(hours: int = 24, digest_limit: int | None = None) -> dict[str, 
     results["processing"]["youtube"] = process_youtube_transcripts()
     results["processing"]["anthropic"] = process_anthropic_markdown()
     results["processing"]["digests"] = process_digests(limit=digest_limit)
+    results["processing"]["curation"] = curate_digests(hours=24)
     logger.info("Scraping complete; inserted counts: %s", results["saved"])
     logger.info("Content processing complete: %s", results["processing"])
     return results
