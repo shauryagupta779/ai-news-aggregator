@@ -78,7 +78,24 @@ The email agent takes the curator output, includes up to the top 10 ranked artic
 uv run python -m app.services.process_email --hours 24 --top-n 10
 ```
 
-To send through Gmail SMTP, set `EMAIL_ADDRESS`, `EMAIL_TO`, and a Gmail app password as `EMAIL_APP_PASSWORD` in your local `.env`, then add `--send` to that command. Sending is opt-in; without `--send`, the service only prints the draft.
+To send the email to yourself through Gmail SMTP:
+
+1. Turn on 2-Step Verification for your Google account. Google only offers App Passwords when 2-Step Verification is enabled; some managed or protected accounts may not offer them. See [Google's App Password help](https://support.google.com/accounts/answer/185833).
+2. Create an App Password from your Google Account's [App Passwords page](https://myaccount.google.com/apppasswords).
+3. Add your Gmail address and that 16-character App Password to the local `.env` file:
+
+   ```env
+   MY_EMAIL=your_gmail_address
+   APP_PASSWORD=your_16_character_app_password
+   ```
+
+4. Run the command with `--send`:
+
+   ```bash
+   uv run python -m app.services.process_email --hours 24 --top-n 10 --send
+   ```
+
+The app password is not your normal Google password. `.env` is ignored by Git. The sender uses `smtp.gmail.com` with SSL on port 465. Without `--send`, the service only prints the draft.
 
 ## Inspect the database
 

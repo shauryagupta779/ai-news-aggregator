@@ -4,18 +4,14 @@ Use ``--send`` to deliver it through Gmail SMTP after reviewing the draft flow.
 """
 
 import argparse
-import html
 import logging
-import os
-import smtplib
-from email.message import EmailMessage
 from typing import Any
 
-import markdown
 from dotenv import load_dotenv
 
 from app.agent.email_agent import EmailAgent, EmailDigestResponse
 from app.profiles import USER_PROFILE
+from app.services.email import digest_to_html, send_email_to_self
 from app.services.process_curator import curate_digests
 
 load_dotenv()
@@ -39,29 +35,12 @@ def generate_email_digest(
 
 
 def send_email_digest(digest: EmailDigestResponse) -> None:
-    """Send the generated digest through Gmail SMTP using local .env settings."""
-    sender = os.getenv("EMAIL_ADDRESS", "").strip()
-    app_password = os.getenv("EMAIL_APP_PASSWORD", "").strip()
-    recipients = [address.strip() for address in os.getenv("EMAIL_TO", "").split(",") if address.strip()]
-    if not sender or not app_password or not recipients:
-        raise RuntimeError(
-            "To send email, set EMAIL_ADDRESS, EMAIL_APP_PASSWORD, and EMAIL_TO in your local .env file."
-        )
-
-    text_body = digest.to_markdown()
-    html_body = markdown.markdown(text_body, extensions=["extra", "nl2br"])
-    safe_html = f"<!doctype html><html><body>{html_body}</body></html>"
-
-    message = EmailMessage()
-    message["Subject"] = digest.subject
-    message["From"] = sender
-    message["To"] = ", ".join(recipients)
-    message.set_content(text_body)
-    message.add_alternative(safe_html, subtype="html")
-
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-        smtp.login(sender, app_password)
-        smtp.send_message(message)
+    """Send the generated email to the user's own Gmail address."""
+    send_email_to_self(
+        subject=digest.subject,
+        body_text=digest.to_markdown(),
+        body_html=digest_to_html(digest),
+    )
 
 
 def process_email(
@@ -72,8 +51,12 @@ def process_email(
 ) -> EmailDigestResponse:
     digest = generate_email_digest(hours=hours, top_n=top_n, curated_result=curated_result)
     if send:
+        if not digest.articles:
+            raise ValueError(
+                f"No ranked digest articles were created in the last {hours} hours; refusing to send an empty email."
+            )
         send_email_digest(digest)
-        logger.info("Daily digest email sent to %s", os.getenv("EMAIL_TO"))
+        logger.info("Daily digest email sent to your configured address")
     return digest
 
 
