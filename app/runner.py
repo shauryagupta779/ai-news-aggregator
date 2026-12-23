@@ -12,11 +12,16 @@ from app.services.process_anthropic import process_anthropic_markdown
 from app.services.process_curator import curate_digests
 from app.services.process_digest import process_digests
 from app.services.process_youtube import process_youtube_transcripts
+from app.services.process_email import process_email
 
 logger = logging.getLogger(__name__)
 
 
-def run_scrapers(hours: int = 24, digest_limit: int | None = None) -> dict[str, Any]:
+def run_scrapers(
+    hours: int = 24,
+    digest_limit: int | None = None,
+    email_mode: str | None = None,
+) -> dict[str, Any]:
     """Fetch source items published in the previous ``hours`` and persist them."""
     repo = Repository()
 
@@ -70,7 +75,16 @@ def run_scrapers(hours: int = 24, digest_limit: int | None = None) -> dict[str, 
     results["processing"]["youtube"] = process_youtube_transcripts()
     results["processing"]["anthropic"] = process_anthropic_markdown()
     results["processing"]["digests"] = process_digests(limit=digest_limit)
-    results["processing"]["curation"] = curate_digests(hours=24)
+    results["processing"]["curation"] = curate_digests(hours=hours)
+    if email_mode is not None:
+        if email_mode not in {"draft", "send"}:
+            raise ValueError("email_mode must be 'draft', 'send', or None")
+        results["processing"]["email"] = process_email(
+            hours=hours,
+            top_n=10,
+            send=email_mode == "send",
+            curated_result=results["processing"]["curation"],
+        )
     logger.info("Scraping complete; inserted counts: %s", results["saved"])
     logger.info("Content processing complete: %s", results["processing"])
     return results

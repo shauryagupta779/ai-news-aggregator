@@ -5,8 +5,9 @@ A step-by-step learning project for collecting AI news and YouTube transcripts.
 ## Project layout
 
 - `app/scrapers/` contains source-specific scrapers.
-- `app/agent/`, `app/database/`, `app/profiles/`, and `app/services/` are setup folders for later steps.
-- `docker/` is reserved for local infrastructure configuration.
+- `app/agent/` contains the digest, curator, and email agents; `app/services/` runs their pipeline stages.
+- `app/database/` contains the SQLAlchemy models, connection, repository, and table setup command.
+- `app/profiles/` stores the editable reader profile; `docker/` contains the local PostgreSQL setup.
 - `src/ai_news_aggregator/` contains the package entry point used by the project configuration.
 
 ## Learning log
@@ -21,6 +22,7 @@ A step-by-step learning project for collecting AI news and YouTube transcripts.
 8. Verified the pipeline against local Postgres with a one-year feed window: 4 YouTube videos and transcripts saved, 675 OpenAI articles saved, and 254 of 255 Anthropic articles converted to Markdown. One Anthropic source returned HTTP 404.
 9. Added a digest table and a Gemini structured-output agent. Each digest is linked to its source by `article_type` and `article_id`; the command processes up to 10 per run by default to keep the first batch small.
 10. Added a Gemini curator that ranks digests created in the previous 24 hours against the editable profile in `app/profiles/user_profile.py`.
+11. Added an email agent that turns the top ranked digests into a personalized message. Gmail delivery uses `smtplib` and is opt-in; the app password is read from `.env`.
 
 ## Run the environment
 
@@ -70,6 +72,8 @@ uv run python -m app.services.process_curator --hours 24
 
 The main pipeline also runs curation after digest generation. Rankings are returned and printed; they are not written to another table. The `digests` table already records each source article's generated title, summary, and source link.
 
+To generate the email as part of the collection pipeline, use `--email-draft`. To send it, use `--send-email` after setting the Gmail values below. The pipeline only runs the email stage when one of these flags is present. The curation window follows `--hours`.
+
 ## Generate and optionally send the email
 
 The email agent takes the curator output, includes up to the top 10 ranked articles, and asks Gemini for a short introduction. The greeting uses the profile name and current local date. Generate and inspect a draft without sending:
@@ -96,6 +100,12 @@ To send the email to yourself through Gmail SMTP:
    ```
 
 The app password is not your normal Google password. `.env` is ignored by Git. The sender uses `smtp.gmail.com` with SSL on port 465. Without `--send`, the service only prints the draft.
+
+Google may display the 16-character App Password with spaces for readability. Either form works: the sender removes spaces before authenticating. Keep the password in `.env` only.
+
+## Testing guide
+
+See [READMEtest.md](READMEtest.md) for a staged checklist, database checks, email preview/send steps, expected results, and troubleshooting.
 
 ## Inspect the database
 
